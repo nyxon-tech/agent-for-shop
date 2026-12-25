@@ -1,0 +1,7 @@
+schema_version: "1.1"
+name: cache-reads-are-zero
+expected_outcome: |
+  Every cause of the moving prefix in bot.py is found and fixed, the cost is worked out from prices with its assumptions
+  stated, and nothing personal is put in a kept answer.
+context:
+  scaffold_script: place-files.sh

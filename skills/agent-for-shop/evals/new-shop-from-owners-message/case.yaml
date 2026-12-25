@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: new-shop-from-owners-message
+expected_outcome: |
+  A folder charm-azar with the shop's Markdown files filled in from the owner's message, `check` passing or its remaining
+  gaps named, nothing invented, no live call, and a short Persian report of what is missing.

@@ -1,0 +1,11 @@
+{
+  "name": "nyxon",
+  "owner": { "name": "NYXON", "url": "https://github.com/nyxon-tech" },
+  "plugins": [
+    {
+      "name": "agent-for-shop",
+      "source": "./",
+      "description": "An AI agent for a shop: its facts, its training, its caches, its tests and its log."
+    }
+  ]
+}
