@@ -1,6 +1,7 @@
 {
-  "name": "nyxon",
+  "name": "agent-for-shop",
   "owner": { "name": "NYXON", "url": "https://github.com/nyxon-tech" },
+  "metadata": { "description": "An agent skill from NYXON for building an AI agent for a shop." },
   "plugins": [
     {
       "name": "agent-for-shop",

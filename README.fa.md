@@ -48,15 +48,13 @@
 
 <div dir="rtl">
 
-مخزن خصوصی است، پس اول باید با <span dir="ltr">`gh auth login`</span> وارد گیت‌هاب شده باشید.
-
 **در Claude Code**، به شکل پلاگین:
 
 </div>
 
 ```text
 /plugin marketplace add nyxon-tech/agent-for-shop
-/plugin install agent-for-shop@nyxon
+/plugin install agent-for-shop@agent-for-shop
 ```
 
 <div dir="rtl">
@@ -152,7 +150,7 @@ python3 shopagent.py test  ~/my-shop --live
 - دو کار آزمایشی به ایجنتی داده شد که فقط همین اسکیل را داشت: ساخت فروشگاه از یک پیام، و رباتی که کشش هیچ‌وقت خوانده نمی‌شد. هر جا گیر کرد، اصلاح شد.
 - **هنوز آزمایش نشده:** جواب واقعی و پولیِ مدل از راه همین کد. قبل از مشتری‌ها، <span dir="ltr">`test --live`</span> را با سوال‌های خودتان اجرا کنید.
 
-**مجوز:** همهٔ حقوق برای نیکسون محفوظ است. © ۲۰۲۶ ([متن مجوز](./LICENSE)). تصویرها با فونت وزیرمتن (مجوز آزاد SIL OFL) و با <span dir="ltr">[`tools/readme_art.py`](./tools/readme_art.py)</span> کشیده شده‌اند.
+**مجوز:** [مجوز آزاد <span dir="ltr">MIT</span>](./LICENSE)، © ۲۰۲۶ نیکسون. استفاده کنید، تغییر دهید و به اشتراک بگذارید، حتی در کار پولی؛ فقط متن کپی‌رایت را نگه دارید. نام و لوگوی نیکسون جزو این مجوز نیست. تصویرها با فونت وزیرمتن (مجوز آزاد SIL OFL) و با <span dir="ltr">[`tools/readme_art.py`](./tools/readme_art.py)</span> کشیده شده‌اند.
 
 </div>
 

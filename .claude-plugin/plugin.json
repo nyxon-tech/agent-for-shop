@@ -1,10 +1,10 @@
 {
   "name": "agent-for-shop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Build, train, test and run an AI agent for a shop, Persian first, with prompt caching, kept answers and live prices that keep the API bill small.",
   "author": { "name": "NYXON", "url": "https://nyxon.tech" },
   "homepage": "https://github.com/nyxon-tech/agent-for-shop",
   "repository": "https://github.com/nyxon-tech/agent-for-shop",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "keywords": ["ai-agent", "customer-support", "shop", "prompt-caching", "persian", "claude"]
 }

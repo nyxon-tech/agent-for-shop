@@ -1,11 +1,11 @@
 ---
 name: agent-for-shop
 description: Build, train, test and run an AI agent for one shop or for many (Telegram bot, website chat, tickets), in Persian first, and keep its API bill small. Covers prompt caching (cache read), a database of kept answers, live prices, the shop's base information as Markdown files, training from the owner's own replies, handover to a person, safety, model choice and cost, an event log of decisions, and an owner's assistant with tools. Use it whenever someone wants a support bot, shop assistant, sales agent, auto-reply or AI customer service, asks why their AI costs too much or why cache reads are zero, wants to teach a bot about a shop, or says things like «ایجنت فروشگاه»، «پشتیبان هوشمند»، «دستیار هوشمند»، «ربات پشتیبانی»، «کش رید»، «هزینهٔ توکن را کم کن»، «آموزش بده به ربات»، «اطلاعات فروشگاه»، even if they never say "agent" or "skill".
-license: Proprietary. All rights reserved. © 2026 Nyxon
+license: MIT
 compatibility: Scripts need Python 3.10 or newer and nothing else; a live call needs `pip install anthropic` and a Claude credential.
 metadata:
   author: nyxon-tech
-  version: "1.0.0"
+  version: "1.0.1"
 ---
 
 # An agent for a shop

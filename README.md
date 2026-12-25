@@ -34,13 +34,11 @@ These are estimates by `shopagent.py cost` from prices read on 25 December 2026,
 <a name="install"></a>
 <h2><img src="./assets/readme/head-install.svg" width="100%" alt="Install"></h2>
 
-The repository is private, so GitHub must know you first (`gh auth login`).
-
 **Claude Code**, as a plugin:
 
 ```text
 /plugin marketplace add nyxon-tech/agent-for-shop
-/plugin install agent-for-shop@nyxon
+/plugin install agent-for-shop@agent-for-shop
 ```
 
 **By hand**, for any agent that reads Agent Skills: copy `skills/agent-for-shop` into its skills folder, for example `~/.claude/skills/agent-for-shop`, and start a new session.
@@ -119,7 +117,7 @@ A line that still holds `[…]` is never told to a customer, so a half-filled fo
 
 ## License
 
-Proprietary. All rights reserved. © 2026 Nyxon. See [`LICENSE`](./LICENSE). Images are drawn by [`tools/readme_art.py`](./tools/readme_art.py) in Vazirmatn (SIL Open Font License 1.1).
+[MIT](./LICENSE) © 2026 NYXON: use it, change it, share it, also in paid work; keep the copyright notice. The NYXON name and logo are not part of the license. Images are drawn by [`tools/readme_art.py`](./tools/readme_art.py) in Vazirmatn (SIL Open Font License 1.1).
 
 <p align="center">
   <a href="https://nyxon.tech"><img src="./assets/readme/powered-by-nyxon.svg" width="250" alt="Powered by NYXON"></a>
