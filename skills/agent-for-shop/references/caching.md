@@ -2,6 +2,8 @@
 
 - [They are two different things](#they-are-two-different-things)
 - [The provider's cache (cache read)](#the-providers-cache-cache-read)
+- [Each provider in numbers](#each-provider-in-numbers)
+- [Keeping it warm](#keeping-it-warm)
 - [The kept answers](#the-kept-answers)
 - [Live prices inside a kept answer](#live-prices-inside-a-kept-answer)
 - [A program that already runs, and reads nothing](#a-program-that-already-runs-and-reads-nothing)
@@ -42,12 +44,17 @@ the system blocks, then the messages. So the order is the whole of the saving:
 - JSON or a set written in a different order each time; sort the keys;
 - a sentence added to the rules only for some shops or some customers;
 - a list of tools that depends on who is asking: send every tool to everybody and refuse at the call;
-- another model, and on Claude another top-level effort (it forgets the messages part).
+- another model, and on Claude another top-level effort (it forgets the messages part);
+- an old turn that is cut, shortened or written again. A talk may only grow at its end.
 
 What differs goes *after* the shared part. Advice about one operation goes in that operation's own result, not in the
 rules.
 
-**Claude in numbers** (read from the documentation on 2026-12-25; check before you rely on them):
+For an agent with tools, whose own steps are most of the bill, read [tool-loops.md](tool-loops.md) too.
+
+## Each provider in numbers
+
+**Claude** (read from the documentation on 2026-12-26; check before you rely on them):
 
 | | |
 | --- | --- |
@@ -57,19 +64,44 @@ rules.
 | Write | 1.25 times the input price for 5 minutes, 2 times for 1 hour |
 | Read | 0.1 times on Haiku 5.5; 0.05 times on Sonnet 5.6 and Opus 5.6 |
 | Worth it after | one read for 5 minutes, two reads for an hour |
-| Renewal | every read starts the lifetime again, free |
+| Renewal | every read starts the lifetime again, free; it counts from the *start* of a request, so a four-minute answer leaves one minute |
 | When it can be read | once the first response begins; ten requests sent at the same moment all pay a write |
 | Lookback | 20 positions before a mark; in a long tool loop, mark again |
-| Warming up | a request with `max_tokens: 0` writes the prefix and answers nothing |
+| Warming up | a request with `max_tokens: 0` writes or renews the prefix and answers nothing (`provider.claude_renewal`); not with `stream`, a JSON format or batches |
+| Which part moved | send `diagnostics: {"previous_message_id": …}` with every request (`null` the first time); the answer names `model_changed`, `tools_changed`, `system_changed` or `messages_changed` |
+| Who shares it | one workspace; two keys in two workspaces pay two writes |
 
 Put no mark on the one-off question: it pays a write that nobody reads. The automatic mark (`cache_control` at the top of
 the request) is for a growing conversation or a tool loop, where the next call really does send the same turns again.
 
-**Others.** OpenAI caches by itself from the start of the prompt; its models that charge for a write also take explicit
-breakpoints. DeepSeek reports what it reused as `prompt_cache_hit_tokens`. The order above serves all of them.
+**OpenAI, GPT-5.6 and later** (guide and price page read on 2026-12-26, names checked in the `openai` SDK 3.76.1; `provider.openai_request`):
 
-**Five minutes or an hour?** Do not guess; replay the traffic. `cost.lifetime` takes the last 20 calls that sent this
-prefix and works out what no cache, 5 minutes and 1 hour would have cost, then takes the cheapest:
+| | |
+| --- | --- |
+| Mark | by itself at the end of the latest message, or your own: `"prompt_cache_breakpoint": {"mode": "explicit"}` on a content block, 4 written in one request |
+| Take the explicit mode | `"prompt_cache_options": {"mode": "explicit"}`. Left to itself it also writes the customer's one-off question, at 1.25 times the price |
+| Shortest prefix | 1,024 tokens: a prompt that is cached on Claude may be too short here |
+| Lifetime | `"ttl": "30m"`, or `"12h"` in the Responses API |
+| Write | 1.25 times for 30 minutes, 2.5 times for 12 hours |
+| Read | 0.1 times on Luna; 0.05 times on GPT-6.1 Terra, 6.1/6.2 Sol, 6.2/6.3 Astra |
+| Renewal | a read gives at least 30 more minutes; it never restarts the 12 hours |
+| Rules go in | the first `developer` message. A mark cannot stand in `instructions`, and that text is billed whole every time |
+| Warming up | `"prompt_cache_options": {"prewarm": true}`, billed as a write |
+| Which part moved | `prompt_cache_options.comparison_response_id`, answered in `prompt_cache_diagnostics`; and a dashboard |
+| Older models | no price for a write, no marks; `prompt_cache_key` keeps equal prefixes on one machine, up to about 15 requests a minute for a key |
+
+**The others**, all by themselves and without marks:
+
+| | Shortest | Lives | Read | Watch out |
+| --- | --- | --- | --- | --- |
+| DeepSeek | not said | a few hours to a few days | about 0.02 to 0.03 times | half price outside the peak hours (01–04 and 06–10 UTC on working days); usage in `prompt_cache_hit_tokens` |
+| Gemini | 2,048 or 4,096 tokens | not said | see its price page | a shop's prompt is often too short; on Gemini 4 a turn that adds under 2,050 tokens pays again for the last 2,050 |
+| OpenRouter | the provider's own | the provider's own | the provider's own | send a `session_id`, or a call may land at another provider that has nothing kept; `provider.order` switches that off |
+
+The order above serves all of them; only the marks and the lifetimes differ.
+
+**The short lifetime or the long one?** Do not guess; replay the traffic. `cost.lifetime` takes the last 20 calls that sent this
+prefix and works out what no cache and each lifetime of this provider would have cost, then takes the cheapest. On Claude:
 
 - a call every minute: 5 minutes, because every read renews it;
 - a call every 20 minutes: 1 hour;
@@ -77,9 +109,32 @@ prefix and works out what no cache, 5 minutes and 1 hour would have cost, then t
 
 Before there is traffic to replay, take **one hour** for a single shop. Customers arrive at random, not on a clock: with 300 calls a day
 the average gap is under five minutes, and still more than a third of the calls come too late for a five-minute entry. Under about 18
-calls a day, put no mark. `shopagent.py cost --per-day N` does this sum and names the lifetime.
+calls a day, put no mark, or keep it warm (below). `shopagent.py cost --per-day N` does this sum and names the lifetime.
 
 Do it per part: the rules are sent by every shop and stay warm by everybody's traffic, a small shop's own block may not.
+
+## Keeping it warm
+
+On Claude a renewal costs one read, and a miss costs a whole write. So a quiet shop is better off with the hour and a small request
+that renews it when nobody came for 50 minutes, than with no mark:
+
+| A prefix of 27,000 tokens on Sonnet 5.6, 20 calls a day | dollars a month, the whole call |
+| --- | ---: |
+| no cache | 39.00 |
+| 1 hour, late calls write again | 35.68 |
+| 1 hour, kept warm | 9.47 |
+
+`shopagent.py cost` shows it as «+ warm»; `cost.kept_warm` was compared with replayed random traffic and agrees within 5%.
+
+- Send `provider.claude_renewal(request)` with the same model, effort, system text and marks as the real calls. Another effort warms
+  another cache.
+- Count from the last call that used the prefix, not by the clock: a busy hour needs no renewal.
+- Stop when it is no longer worth it: `cost.renewals_worth(model)` says how many empty hours cost as much as one write (19 on Haiku 5.5,
+  39 on Sonnet 5.6). So through the night yes, through a holiday no.
+- Each different prefix needs its own. The prompt with live prices, with real numbers and for «how to» questions are three.
+- **Do the sum first.** For a customer agent of 3,000 tokens on Haiku this is cents a month; leave it out. It is for a big prefix on a
+  dearer model, which means the owner's agent.
+- On OpenAI take 12 hours instead. DeepSeek keeps it for hours by itself.
 
 ## The kept answers
 
@@ -149,8 +204,16 @@ Somebody else's code, `cache_read_input_tokens` always 0, or a bill nobody under
    the customer's name or balance, `set()` or a query without `ORDER BY`, JSON without sorted keys, `if` lines, the tool list.
 3. **Split the system text**: what is the same first, as its own block with the mark; the rest in a block after it, or in the message. Move,
    don't delete: the model still needs the customer's facts.
-4. **Prove it without a call.** Replace the client with a stub that keeps the request, build it for two customers at two times (and in two
-   processes, for `set()`), and compare the bytes up to the mark. Leave that as a test in their project.
+4. **Prove it without a call.** Replace the client with a stub that writes the request's JSON to a file, build it for two customers at two
+   times (and in two processes, for `set()`), and let the command find the place:
+
+   ```bash
+   python3 scripts/shopagent.py prefix first.json second.json third.json
+   ```
+
+   It reads tools, system and messages in the provider's order, shows the first byte that differs, names the usual cause (a clock, a date,
+   an id, unsorted keys, a moved tool) and says which marks are lost. It ends with 1 when one is, so it can stand in their tests. Bodies
+   hold customers' words: keep the files out of git and delete them.
 5. **Say what it saves** with `never read` against `cached` in `shopagent.py cost`. A mark that never hits is dearer than no mark: every
    call pays the write.
 6. **Look at `max_tokens` while you are there.** Haiku 5.5 thinks by default and the thinking counts, so 400 cuts answers short; see
@@ -162,7 +225,11 @@ Somebody else's code, `cache_read_input_tokens` always 0, or a bill nobody under
 
 - **Seven days and one day as an answer's age.** It protected nothing the key did not, and threw good answers away.
 - **Finding a similar question** by embeddings or likeness. «وصل می‌شود» and «وصل نمی‌شود» are alike and need opposite
-  answers. Exact words, loosely typed, or nothing.
+  answers. Exact words, loosely typed, or nothing. Others measured it since: in OpenRouter's test «turn *off* two-factor» scored 0.96
+  against the answer for «turn *on*», and a strict limit that let nothing wrong through also found only 5 to 27 of 100. In a study of
+  November 2026 (arXiv 2611.40702) 0.97 likeness still gave about 5% wrong. What did work there was a loose limit and then a cheap model
+  asked «does this answer fit this question, yes or no?». On a model at Haiku's price that check costs about what the answer does, so
+  it is only worth a thought when the answering model is a dear one, and never for prices, stock or a person's own matters.
 - **Dropping every sign that is not a letter** from the question. That is the planting hole above.
 - **Clearing the cache on every update of the program.** The key already covers the rules; an update that does not touch
   them should lose nothing.
@@ -176,3 +243,6 @@ Somebody else's code, `cache_read_input_tokens` always 0, or a bill nobody under
 3. Keep a test that builds the prompt for two shops' admins and two turns and compares the bytes of the shared part.
    `shopagent.py check` does this for one shop.
 4. Watch the share answered free (`shopagent.py usage`): code, ready, kept, model. That number is what the owner feels.
+5. **Watch the read share like you watch whether the shop is up.** A cache breaks without an error; only the bill shows it. `usage` prints
+   the share of the input that was read and says LOOK when nothing is read, or more is written than read (`cost.health`). Look after every
+   change to how the prompt is built. The makers of Claude Code treat a fall of this number as an outage.

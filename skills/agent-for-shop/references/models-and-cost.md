@@ -21,10 +21,10 @@ medium, 8,000 at high). It refuses `temperature` other than the default and `bud
 
 ## Prices
 
-US dollars for a million tokens. Claude's were read on 2026-12-25 from its price page, the others on 2026-12-24. **They go stale;
+US dollars for a million tokens. Claude's were read on 2026-12-25 from its price page, OpenAI's and DeepSeek's on 2026-12-26. **They go stale;
 read the page again before you quote one.**
 
-| Model | Input | Cache read | Cache write, 5 min | Output |
+| Model | Input | Cache read | Cache write, short | Output |
 | --- | --- | --- | --- | --- |
 | claude-haiku-5-5 (five times this above 100,000 tokens) | 0.10 | 0.01 | 0.125 | 0.50 |
 | claude-sonnet-5-6 | 2.00 | 0.10 | 2.50 | 10.00 |
@@ -35,7 +35,8 @@ read the page again before you quote one.**
 | deepseek-flash | 0.30 | 0.006 | | 1.20 |
 | deepseek-v4-pro | 1.32 | 0.044 | | 3.96 |
 
-A one-hour write on Claude is 1.6 times the five-minute one.
+The short write is for 5 minutes on Claude and 30 minutes on OpenAI. The long one costs 1.6 times that on Claude (1 hour) and 2 times on
+OpenAI (12 hours). GPT-6 costs twice as much for input above 272,000 tokens. DeepSeek's are its peak prices; at other hours they are half.
 
 **A real support question** measured about 3,200 to 3,450 tokens in, 2,950 of them cacheable, and about 250 out. An owner's agent
 with tools: about 27,000 in and 900 out for one task (an estimate). See what that means for a shop in a month:
@@ -43,6 +44,9 @@ with tools: about 27,000 in and 900 out for one task (an estimate). See what tha
 ```bash
 python3 scripts/shopagent.py cost --shared 1500 --own 1450 --rest 350 --output 250 --per-day 200 --kept 0.3
 ```
+
+**Work that nobody waits for** (learning notes, sorting old talks, trying the test questions) goes through a provider's batch endpoint at
+half the price. Never a customer's question.
 
 On a cheap model the output is most of the bill once the input is cached: short answers save more than a shorter prompt.
 

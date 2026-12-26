@@ -4,6 +4,7 @@ import contextlib
 import datetime as dt
 import io
 import json
+import random
 import sys
 import tempfile
 import unittest
@@ -12,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import shopagent  # noqa: E402
-from shopkit import agent, answers, cost, kinds, learning, prompt, provider, signs, text  # noqa: E402
+from shopkit import agent, answers, cost, kinds, learning, prefix, prompt, provider, signs, text  # noqa: E402
 from shopkit.redact import redact  # noqa: E402
 from shopkit.shop import Shop  # noqa: E402
 
@@ -272,6 +273,133 @@ class Money(Case):
                                        "cache_creation_input_tokens": 10,
                                        "cache_creation": {"ephemeral_1h_input_tokens": 4}})  # fmt: skip
         self.assertEqual(found, {"input": 5, "cached": 7, "write": 6, "write_hour": 4, "output": 3})
+
+
+    def test_each_provider_has_its_own_lifetimes(self):
+        now = 1_000_000
+        hourly = [now - 3600 * i for i in range(20, 0, -1)]
+        self.assertEqual(cost.lifetime(hourly, now, "gpt-6-luna"), 43_200)
+        self.assertEqual(cost.lifetime([now - 60 * i for i in range(20, 0, -1)], now, "gpt-6-luna"), 1800)
+        self.assertEqual(cost.lifetime(hourly, now, "deepseek-flash"), 7200)
+        self.assertAlmostEqual(cost.dollars("gpt-6-luna", write_hour=1_000_000), 0.25)
+        self.assertAlmostEqual(cost.dollars("claude-haiku-5-5", write_hour=100_000), 0.02)
+
+    def test_the_formulas_agree_with_replayed_traffic(self):
+        for model, per_day in (("claude-haiku-5-5", 30), ("gpt-6-luna", 30), ("deepseek-flash", 10)):
+            rng, at, times = random.Random(1), 0.0, []
+            for _ in range(20_000):
+                at += rng.expovariate(per_day / 86_400)
+                times.append(at)
+            p, life = cost.PRICES[model], cost.lives(model)[-1]
+            until, paid = -1.0, 0.0
+            for at in times:
+                hit = at < until
+                paid += p.cached if hit else (p.write or p.input) * life.times
+                until = max(until, at + life.renews) if hit else at + life.seconds
+            told = cost.steady(per_day, model)[life.seconds]
+            self.assertLess(abs(paid / len(times) / told - 1), 0.05, model)
+        gaps = [b - a for a, b in zip(times, times[1:])]
+        warm = sum(cost.PRICES["claude-haiku-5-5"].cached * (1 + gap // 3600) for gap in gaps) / len(gaps)
+        self.assertLess(abs(warm / cost.kept_warm(10, "claude-haiku-5-5") - 1), 0.05)
+
+    def test_keeping_it_warm_helps_a_quiet_shop_and_ends(self):
+        model = "claude-haiku-5-5"
+        self.assertLess(cost.kept_warm(20, model), min(cost.steady(20, model).values()) / 3)
+        self.assertEqual(cost.renewals_worth(model), 19)
+
+    def test_the_renewal_writes_the_same_prefix_and_no_answer(self):
+        request = provider.claude_request(prompt.build(self.shop(), "روش پرداخت چیه؟"), lifetimes={0: 3600, 1: 3600})
+        renewal = provider.claude_renewal(request)
+        self.assertEqual(renewal["max_tokens"], 0)
+        self.assertEqual({k: request[k] for k in ("model", "system", "output_config")},
+                         {k: renewal[k] for k in ("model", "system", "output_config")})  # fmt: skip
+
+    def test_openai_marks_only_what_is_shared(self):
+        messages = prompt.build(self.shop(), "روش پرداخت چیه؟")
+        request = provider.openai_request(messages, lifetimes={0: 43_200, 1: 1800})
+        marks = [b.get("prompt_cache_breakpoint", {}).get("ttl") for t in request["input"] for b in t["content"]]
+        self.assertEqual(marks[:2], ["12h", "30m"])
+        self.assertFalse(any(marks[2:]))
+        self.assertEqual({t["role"] for t in request["input"]}, {"developer", "user"})
+        talk = prompt.build(self.shop(), "قیمت؟", history=[("user", "سلام"), ("assistant", "بفرمایید")])
+        self.assertIn({"role": "assistant", "content": "بفرمایید"}, provider.openai_request(talk)["input"])
+        unmarked = provider.openai_request(messages, lifetimes={})
+        self.assertNotIn("prompt_cache_breakpoint", json.dumps(unmarked))
+
+    def test_openai_usage_counts_nothing_twice(self):
+        found = provider.openai_usage({"input_tokens": 100, "output_tokens": 9, "input_tokens_details": {
+            "cached_tokens": 60, "cache_write_tokens": 30, "cache_write_tokens_details": {"ttl_12h_tokens": 20}}})  # fmt: skip
+        self.assertEqual(found, {"input": 10, "cached": 60, "write": 10, "write_hour": 20, "output": 9})
+
+    def test_a_cache_that_is_not_read_is_noticed(self):
+        row = {"answers": 50, "input": 100, "cached": 900, "write": 100}
+        self.assertEqual(cost.health(row)[2], "")
+        self.assertIn("nothing is read", cost.health({**row, "cached": 0})[2])
+        self.assertIn("more is written", cost.health({**row, "cached": 50})[2])
+        self.assertEqual(cost.health({**row, "cached": 0, "answers": 3})[2], "")
+
+
+def body(system, question="قیمت؟", **more):
+    mark = {"cache_control": {"type": "ephemeral"}}
+    return {"model": "m", "system": [{"type": "text", "text": system, **mark}],
+            "messages": [{"role": "user", "content": question}], **more}  # fmt: skip
+
+
+class ThePrefix(Case):
+    def test_two_questions_share_what_is_marked(self):
+        first, second = body("rules"), body("rules", "ارسال؟")
+        self.assertTrue(prefix.healthy(first, second))
+        self.assertEqual(prefix.compare(first, second)[1].kept, ["system[0]"])
+
+    def test_what_moves_is_named(self):
+        tools = [{"name": "a", "input_schema": {}}, {"name": "b", "input_schema": {}}]
+        for first, second, where, hint in (
+            (body("Now 10:41:07 rules"), body("Now 10:52:19 rules"), "system[0]", "clock"),
+            (body("2026-12-25 rules"), body("2026-12-26 rules"), "system[0]", "date"),
+            (body("tags: red, blue"), body("tags: blue, red"), "system[0]", "another order"),
+            (body('{"a": 1, "b": 2}'), body('{"b": 2, "a": 1}'), "system[0]", "sort the keys"),
+            (body("r", tools=tools), body("r", tools=tools[::-1]), "tools[0] a", "sort them by name"),
+            (body("r", tools=tools), body("r", tools=tools[:1]), "tools[1] b", "one fixed list"),
+        ):
+            with self.subTest(hint):
+                found = prefix.compare(first, second)[1]
+                self.assertFalse(prefix.healthy(first, second))
+                self.assertEqual(found.path, where)
+                self.assertIn(hint, found.hint)
+                self.assertEqual(found.broken, ["system[0]"])
+
+    def test_a_talk_may_grow_and_not_change(self):
+        turns = [{"role": "user", "content": "یک"}, {"role": "assistant", "content": "دو"}, {"role": "user", "content": "سه"}]
+        auto = {"cache_control": {"type": "ephemeral"}}
+        first, second = {"messages": turns[:1], **auto}, {"messages": turns, **auto}
+        self.assertTrue(prefix.healthy(first, second))
+        self.assertFalse(prefix.healthy(second, {"messages": turns[1:], **auto}))
+
+    def test_another_model_or_effort_is_another_cache(self):
+        self.assertFalse(prefix.healthy(body("r"), body("r", model="n")))
+        self.assertEqual(prefix.compare(body("r"), body("r", output_config={"effort": "low"}))[0], ["output_config"])
+
+    def test_bodies_without_marks_may_differ_only_in_the_last_turn(self):
+        def openai(rules, question):
+            return {"model": "g", "input": [{"role": "developer", "content": rules}, {"role": "user", "content": question}]}
+
+        self.assertTrue(prefix.healthy(openai("r", "a"), openai("r", "b")))
+        self.assertFalse(prefix.healthy(openai("r1", "a"), openai("r2", "a")))
+
+    def test_the_request_we_build_is_healthy_for_both_providers(self):
+        one, two = (prompt.build(self.shop(), q, live=True) for q in ("ساعت کار؟", "روش پرداخت؟"))
+        for build in (provider.claude_request, provider.openai_request):
+            self.assertTrue(prefix.healthy(build(one), build(two)))
+
+    def test_the_command(self):
+        paths = []
+        for i, system in enumerate(("Now 10:41 rules", "Now 10:42 rules")):
+            paths.append(Path(self.tmp.name) / f"{i}.json")
+            paths[-1].write_text(json.dumps(body(system)), encoding="utf-8")
+        code, out = self.run_cli("prefix", *paths)
+        self.assertEqual(code, 1)
+        self.assertIn("a clock", out)
+        self.assertEqual(self.run_cli("prefix", paths[0], paths[0])[0], 0)
 
 
 class TheCommand(Case):

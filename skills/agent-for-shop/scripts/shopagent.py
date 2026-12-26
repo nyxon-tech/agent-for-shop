@@ -9,7 +9,8 @@ test   FOLDER [--live]        the questions of QUESTIONS.md
 learn  FOLDER pairs.jsonl [--live]  the person's own replies into NOTES.md
 log    FOLDER "title" ...     one entry in EVENTS.md
 cost   --shared 1500 --own 1500 --rest 300 --output 250 --per-day 200   what a month costs on each model
-usage  FOLDER                 what the kept answers saved and the calls cost
+usage  FOLDER                 what the kept answers saved, the calls cost and the cache read
+prefix one.json two.json ...  where the bodies of requests first differ, so why the cache is not read
 """
 
 import argparse
@@ -24,13 +25,14 @@ from pathlib import Path
 if sys.version_info < (3, 10):
     sys.exit("Python 3.10 or newer is needed.")
 
-from shopkit import agent, answers, cost, kinds, learning, prompt, provider, text
+from shopkit import agent, answers, cost, kinds, learning, prefix, prompt, provider, text
 from shopkit import redact as red
 from shopkit import shop as shops
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "assets" / "shop"
 STATE = ".agent"
-LIFETIMES = {0: "no mark", cost.FIVE_MINUTES: "5 minutes", cost.HOUR: "1 hour"}
+LIFETIMES = {0: "no mark", cost.FIVE_MINUTES: "5 minutes", cost.HALF_HOUR: "30 minutes", cost.HOUR: "1 hour",
+             cost.HALF_DAY: "12 hours", 2 * cost.HOUR: "by itself, assumed 2 hours"}  # fmt: skip
 KINDS = ("تصمیم", "تغییر", "خرابی", "آموزش")
 REACHES = {"کد": "code", "آماده": "ready", "مدل": "model", "پشتیبان": "person"}
 
@@ -248,7 +250,7 @@ def compare(args):
     prefix = args.shared + args.own
     print(f"{prefix + args.rest} tokens in ({prefix} of them cached), {args.output} out, {args.per_day} calls a day,"
           f" {args.kept:.0%} answered from kept answers\n")  # fmt: skip
-    print(f"{'dollars a month':<20}{'no cache':>12}{'never read':>12}{'cached':>12}{'+ kept':>12}   lifetime")
+    print(f"{'dollars a month':<20}{'no cache':>12}{'never read':>12}{'cached':>12}{'+ kept':>12}{'+ warm':>12}   lifetime")
     for model, price in sorted(cost.PRICES.items(), key=lambda kv: kv[1].output):
         rest = cost.dollars(model, input=args.rest, output=args.output)
         times = cost.dollars(model, input=prefix + args.rest) / cost.dollars(model, input=1) / (prefix + args.rest)
@@ -262,10 +264,13 @@ def compare(args):
         best = min(fewer, key=fewer.get)
         columns = (month(args.per_day, price.input), month(args.per_day, price.write or price.input),
                    month(args.per_day, min(offers.values())), month(reach, fewer[best]))  # fmt: skip
-        lives = LIFETIMES[best] + ("" if model.startswith("claude") else ", assumed")
-        print(f"{model:<20}" + "".join(f"{c:>12.2f}" for c in columns) + f"   {lives}")
+        warm = f"{'':>12}"
+        if model.startswith("claude"):
+            warm = f"{month(reach, min(fewer[best], cost.kept_warm(reach, model))):>12.2f}"
+        print(f"{model:<20}" + "".join(f"{c:>12.2f}" for c in columns) + f"{warm}   {LIFETIMES[best]}")
     print("\nnever read: marked for the cache, but something in the prefix changes each time.\n"
           "cached: customers arrive at random, so some calls come too late and write again.\n"
+          "+ warm: on Claude, a request without an answer renews the hour whenever nobody came in time.\n"
           "An estimate from prices read on 2026-12-25; thinking is billed as output, so count it there.")  # fmt: skip
 
 
@@ -281,7 +286,45 @@ def usage(args):
                 line += (f"  in {row['input']}  cache read {row['cached']}  cache write {row['write']}"
                          f"  out {row['output']}  ${row['dollars']:.4f}")  # fmt: skip
             print(line)
+            if source == "model":
+                share, each, wrong = cost.health(row)
+                print(f"         {share:.0%} of the input was read from the cache" + (f"; LOOK: {wrong}" if wrong else ""))
     print("kept answers:", {scope: f"{n} answers, {h or 0} hits" for scope, (n, h) in store.stats().items()} or "none")
+
+
+def body_of(path):
+    try:
+        body = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as error:
+        sys.exit(f"{path} is not a readable JSON file: {error}")
+    if not isinstance(body, dict):
+        sys.exit(f"{path} must hold the body of one request, a JSON object.")
+    return body
+
+
+def differ(args):
+    if len(args.bodies) < 2:
+        sys.exit("Two or more request bodies are needed, in the order they were sent.")
+    bad = 0
+    for one, two in zip(args.bodies, args.bodies[1:]):
+        first, second = body_of(one), body_of(two)
+        settings, found = prefix.compare(first, second)
+        good = prefix.healthy(first, second)
+        bad += not good
+        print(f"{'ok  ' if good else 'STOP'}  {Path(one).name} -> {Path(two).name}")
+        if settings:
+            print(f"      differs: {', '.join(settings)}; keep it the same inside one conversation")
+        if not found:
+            print("      all of the first request is the start of the second")
+            continue
+        print(f"      the same for {found.shared} of {found.total} characters, then {found.path}")
+        print(f"        first:  …{found.before!r}\n        second: …{found.after!r}")
+        if found.hint and not good:
+            print(f"      likely: {found.hint}")
+        for title, marks in (("marks that can be read", found.kept), ("marks that are lost", found.broken)):
+            if marks:
+                print(f"      {title}: {', '.join(marks)}")
+    return 1 if bad else 0
 
 
 def main(argv=None):
@@ -313,6 +356,8 @@ def main(argv=None):
         priced.add_argument(option, type=int, default=default)
     priced.add_argument("--kept", type=float, default=0.3, help="share answered from kept answers, 0 to 1")
     command("usage", usage, "folder")
+    compared = command("prefix", differ)
+    compared.add_argument("bodies", nargs="+", help="JSON bodies of requests, in the order they were sent")
     args = parser.parse_args(argv)
     return args.run(args) or 0
 
