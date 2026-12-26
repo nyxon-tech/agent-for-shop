@@ -19,7 +19,7 @@ What does reach the model begins with the same text every time, and the provider
   <img src="./assets/readme/prompt-order.svg" width="100%" alt="Three calls drawn to scale. First question: rules, shop, notes and question are all paid. Next question: everything but the question is read back. With a clock at the top nothing matches and all of it is paid again.">
 </p>
 
-One moving byte near the top, such as the time or the customer's name, and every call pays full price. The skill puts things in the right order, chooses how long the cache should live from the shop's traffic, and proves that the shared part does not move.
+One moving byte near the top, such as the time or the customer's name, and every call pays full price. The skill puts things in the right order, chooses how long the cache should live from the shop's traffic, and proves that the shared part does not move. When a program you already have reads nothing from the cache, `shopagent.py prefix` compares two of its requests and shows the first byte that differs.
 
 What a month may cost, for 300 questions a day that reach this point (3,300 tokens in, 250 out):
 
@@ -92,7 +92,8 @@ A line that still holds `[…]` is never told to a customer, so a half-filled fo
 | Path | What |
 | --- | --- |
 | [`SKILL.md`](./skills/agent-for-shop/SKILL.md) | the seven steps and the rules that hold everywhere |
-| [`caching.md`](./skills/agent-for-shop/references/caching.md) | both caches, live prices, and how to repair a program that reads nothing |
+| [`caching.md`](./skills/agent-for-shop/references/caching.md) | both caches, live prices, Claude, OpenAI and others in numbers, and how to repair a program that reads nothing |
+| [`tool-loops.md`](./skills/agent-for-shop/references/tool-loops.md) | an agent with tools that burns tokens, and how to make it cheap |
 | [`shop-facts.md`](./skills/agent-for-shop/references/shop-facts.md) · [`learning.md`](./skills/agent-for-shop/references/learning.md) | collecting the facts, training from replies |
 | [`prompt.md`](./skills/agent-for-shop/references/prompt.md) | the sixteen rules and why each is there |
 | [`handover.md`](./skills/agent-for-shop/references/handover.md) · [`safety.md`](./skills/agent-for-shop/references/safety.md) | when a person takes over; privacy and money |
@@ -105,13 +106,13 @@ A line that still holds `[…]` is never told to a customer, so a half-filled fo
 <a name="checked"></a>
 <h2><img src="./assets/readme/head-checked.svg" width="100%" alt="What was tested"></h2>
 
-- 37 tests pass on Python 3.10 and 3.12. Run them from `skills/agent-for-shop/scripts`:
+- 51 tests pass on Python 3.11, 3.12 and 3.13. Run them from `skills/agent-for-shop/scripts`:
 
   ```bash
   python3 -m unittest discover -s tests
   ```
 
-- The request to Claude was checked against the official `anthropic` SDK with a stand-in server.
+- The request to Claude was checked against the official `anthropic` SDK with a stand-in server; the request to OpenAI only against the types of the official `openai` SDK (3.76.1).
 - Two trial tasks were given to a fresh agent that had only this skill: a new shop from one message, and a bot whose cache was never read. What it stumbled over was then repaired.
 - **Not tested yet:** a real, paid answer from a model through this code. Run `test --live` on your own questions before customers see it.
 

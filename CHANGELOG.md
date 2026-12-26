@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.0 - 2026-12-26
+
+- `shopagent.py prefix one.json two.json`: finds the first byte where two requests differ, names the usual cause and says which cache
+  marks are lost. For Claude and OpenAI, without a call.
+- A new guide for agents with tools, whose own steps are most of the bill: `references/tool-loops.md`.
+- Caching on OpenAI (GPT-5.6 and later), DeepSeek, Gemini and OpenRouter in numbers, and a request builder for OpenAI's Responses API.
+- Corrected: `cost` assumed a five-minute lifetime for every provider. OpenAI's 30 minutes and 12 hours and DeepSeek's hours are now used,
+  and their estimates with a cache are lower. Claude's numbers did not change.
+- Keeping a quiet prefix warm on Claude for the price of a read, with a «+ warm» column in `cost`.
+- `usage` shows the share of the input read from the cache and says when something is wrong.
+
 ## 1.0.1 - 2026-12-25
 
 - The repository is public, under the MIT license.

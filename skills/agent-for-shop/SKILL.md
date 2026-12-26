@@ -1,11 +1,11 @@
 ---
 name: agent-for-shop
-description: Build, train, test and run an AI agent for one shop or for many (Telegram bot, website chat, tickets), in Persian first, and keep its API bill small. Covers prompt caching (cache read), a database of kept answers, live prices, the shop's base information as Markdown files, training from the owner's own replies, handover to a person, safety, model choice and cost, an event log of decisions, and an owner's assistant with tools. Use it whenever someone wants a support bot, shop assistant, sales agent, auto-reply or AI customer service, asks why their AI costs too much or why cache reads are zero, wants to teach a bot about a shop, or says things like «ایجنت فروشگاه»، «پشتیبان هوشمند»، «دستیار هوشمند»، «ربات پشتیبانی»، «کش رید»، «هزینهٔ توکن را کم کن»، «آموزش بده به ربات»، «اطلاعات فروشگاه»، even if they never say "agent" or "skill".
+description: Build, train, test and run an AI agent for one shop or for many (Telegram bot, website chat, tickets), in Persian first, and keep its API bill small. Covers prompt caching (cache read) on Claude, OpenAI and others, tool-using agents that burn tokens, a database of kept answers, live prices, the shop's base information as Markdown files, training from the owner's own replies, handover to a person, safety, model choice and cost, an event log of decisions, and an owner's assistant with tools. Use it whenever someone wants a support bot, shop assistant, sales agent, auto-reply or AI customer service, asks why their AI costs too much or why cache reads are zero, wants to teach a bot about a shop, or says things like «ایجنت فروشگاه»، «پشتیبان هوشمند»، «دستیار هوشمند»، «ربات پشتیبانی»، «کش رید»، «هزینهٔ توکن را کم کن»، «آموزش بده به ربات»، «اطلاعات فروشگاه»، even if they never say "agent" or "skill".
 license: MIT
 compatibility: Scripts need Python 3.10 or newer and nothing else; a live call needs `pip install anthropic` and a Claude credential.
 metadata:
   author: nyxon-tech
-  version: "1.0.1"
+  version: "1.1.0"
 ---
 
 # An agent for a shop
@@ -32,6 +32,7 @@ Three things decide the result, in this order: the **facts** (the shop's files),
 | --- | --- |
 | an agent for a shop, from nothing | the seven steps below |
 | a lower bill, or cache reads are zero, in a program that already runs | «A program that already runs» in [references/caching.md](references/caching.md); the seven steps are not needed |
+| a lower bill for an agent **with tools** (each question takes many steps) | [references/tool-loops.md](references/tool-loops.md), then the row above |
 | better answers from an agent they have | [references/testing.md](references/testing.md) first, then [references/learning.md](references/learning.md) |
 | a price, a model, a budget | [references/models-and-cost.md](references/models-and-cost.md) and `shopagent.py cost` |
 | an assistant for the owner, that does things | [references/admin-agent.md](references/admin-agent.md) |
@@ -106,6 +107,7 @@ read it before you change a design.
 
 - **What never changes goes first**: rules, then the shop, then notes, then what this question needs, then the question. One moving
   byte near the top (a date, a name, unsorted keys) and every call pays full price.
+- **A talk only grows at its end.** Same tools, same rules, same model from the first step to the last; what is new is added after.
 - **A kept answer is found by the whole prompt.** Then a changed fact can never bring back an old answer, and no expiry has to be
   guessed. Never match questions by likeness: «ارسال دارید» and «ارسال ندارید» are alike.
 - **Never keep an answer that holds a person's own facts.** In doubt, a question is personal.
@@ -124,7 +126,7 @@ read it before you change a design.
 | `assets/shop/` | the empty Markdown files of a shop |
 | `assets/example-shop/` | a filled-in, invented shop |
 | `scripts/shopagent.py` | the command line (`--help` lists everything) |
-| `scripts/shopkit/` | the parts to port: `answers` and `cost` (the two caches), `prompt`, `signs` (live prices), `kinds`, `redact`, `learning`, `provider`, `agent` |
+| `scripts/shopkit/` | the parts to port: `answers` and `cost` (the two caches), `prefix` (where two requests differ), `prompt`, `signs` (live prices), `kinds`, `redact`, `learning`, `provider`, `agent` |
 | `scripts/tests/` | what must stay true when you port it |
 
 ## When you hand it over

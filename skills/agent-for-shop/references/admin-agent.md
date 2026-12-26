@@ -37,7 +37,9 @@ an operation is called, against the database, at every step; it is not hidden in
 - At most 12 model calls and 20 tool calls for one question; then it says what it found.
 - When the provider is busy, wait 1.5, 3, 5, then 8 seconds. An early version gave up at once, and owners read «کار نیمه‌تمام بود»
   for every report.
-- Old results are dropped from the history first, then old turns. What customers wrote is dropped from older turns always.
+- Old results are dropped from the history first, then old turns, **rarely and in big pieces**: every cut makes the provider forget all
+  that follows it. What customers wrote is dropped when a question ends, never between its steps.
+- What each step costs, and how to keep it small: [tool-loops.md](tool-loops.md).
 - Try a «چطور» question from the guide alone first, one cheap call without tools; the model writes `[[TOOLS]]` when that is not enough.
 - The date, the admin's level and the shop's name stand in the second block, the same bytes all day.
 

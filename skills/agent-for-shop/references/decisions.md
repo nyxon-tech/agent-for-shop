@@ -1,7 +1,7 @@
 # What was decided, and what did not work
 
 The event log behind this skill: an AI system for a few hundred Persian shops, built and released between 2026-12-22 and
-2026-12-25. Read it before you change a design here; most of the obvious alternatives were tried.
+2026-12-25, with what was added since. Read it before you change a design here; most of the obvious alternatives were tried.
 
 | Day | Decided | Why | Tried first, or ruled out |
 | --- | --- | --- | --- |
@@ -21,6 +21,9 @@ The event log behind this skill: an AI system for a few hundred Persian shops, b
 | 12-25 | The agent answers tickets by default, until a person takes it | tickets waited for hours at night | only in private chat |
 | 12-25 | On by default for new shops, but an update never starts billing a shop that already runs | nobody should find a bill they did not press for | on for everybody at once |
 | 12-25 | 👎 asks for one reason, and only then is the text shared | the maker learns, the shop's talk stays its own | collecting every answer |
+| 12-26 | Each provider has its own lifetimes in `cost.py` | five minutes was assumed for all; for GPT-6 and DeepSeek the estimate was up to twice too high | one table of lifetimes for everybody |
+| 12-26 | A quiet prefix is renewed by a request without an answer | with 20 calls a day an hour's mark alone saved almost nothing | no mark for a quiet shop |
+| 12-26 | A command finds the first byte that differs | reading somebody's code misses what a library reorders | reading the code only |
 
 ## Things to remember
 
