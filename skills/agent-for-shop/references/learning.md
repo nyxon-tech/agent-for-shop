@@ -51,6 +51,17 @@ When a person writes `NOTES.md` by hand, put the day on a line of its own, so an
 <!-- by hand: 2026-12-25 -->
 ```
 
+## A voice teaches too
+
+Many owners answer with a voice. Hear it, redact the text, and store it beside the customer's question like a typed reply
+(`learning.pair`); the sound itself is never kept.
+
+- Only a voice or a round video message of the person: a film or a song they send is not their answer.
+- A voice in reply to one of the agent's wrong answers is a correction, the best kind.
+- A customer's voice in a chat that a person holds is heard only once the person has answered it. Before that it costs money and
+  teaches nothing.
+- Heard words can be wrong. Never take a price, a number or a name from them; the notes hold none of those anyway.
+
 ## Learning from 👍 and 👎
 
 Ask for one tap and, after 👎, one reason: wrong, incomplete, misunderstood, not done. Without the reason you learn that somebody

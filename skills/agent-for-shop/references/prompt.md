@@ -33,6 +33,7 @@ because of something that went wrong or would have:
 - The customer's words stand between `<<<CUSTOMER_MESSAGE>>>` marks, and those marks are first removed from what they typed
   (`prompt.quoted`).
 - Links in a question become `[لینک]` before anything else: a link can hold a key.
+- With pictures, `pictures.fa.md` stands beside the question and not among the rules ([media.md](media.md)).
 - Earlier turns: the last eight. A question with history is never answered from a kept answer.
 - After the answer (`agent.finish`): prices and name are filled in, signs taken out. If nothing is left, the customer gets
   «این را همکارم بررسی می‌کند».

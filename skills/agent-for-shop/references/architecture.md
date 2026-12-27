@@ -49,3 +49,4 @@ belongs to the owner's agent, behind permissions and confirmation cards: [admin-
 - **Remember the last good state** of settings that come from another server (a minute fresh, ten minutes when it is
   unreachable), so a short outage does not switch the agent off in every shop.
 - **Customers write one question in several messages.** Wait about six seconds after the last one, then answer once.
+- **Pictures, videos and voices** join this path as words and pictures, from a pool of their own: [media.md](media.md).

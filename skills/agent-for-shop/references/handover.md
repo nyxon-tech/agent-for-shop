@@ -7,7 +7,7 @@ An agent that knows when to stop is worth more than one that knows a little more
 - it is not sure, or the facts do not hold the answer;
 - the customer is upset, or money is missing, a receipt is not approved, an order did not arrive, a refund is wanted;
 - the customer asks for a person;
-- a photo or a file arrives that it cannot read;
+- a file arrives that it cannot open or hear ([media.md](media.md)), or a picture is a payment receipt;
 - it has answered six times in one ticket;
 - the model failed, was cut short or refused;
 - the owner said so in «مواردی که باید به پشتیبان سپرده شود».

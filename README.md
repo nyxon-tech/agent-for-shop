@@ -4,7 +4,7 @@
 
 <p align="center"><b>English</b> · <a href="./README.fa.md">فارسی</a></p>
 
-**A complete skill for building an AI agent that serves one shop.** It takes the shop's own facts as Markdown files, trains the agent from the owner's words, answers in Persian first, hands over to a person when it should, and pays the model only for what nobody has asked before.
+**A complete skill for building an AI agent that serves one shop.** It takes the shop's own facts as Markdown files, trains the agent from the owner's words, answers in Persian first, understands the pictures, videos and voices customers send, hands over to a person when it should, and pays the model only for what nobody has asked before.
 
 It holds what NYXON learned while building such a system for a few hundred shops: the prompts, the code, the tests, and a log of what was decided and what did not work.
 
@@ -43,7 +43,7 @@ These are estimates by `shopagent.py cost` from prices read on 25 December 2026,
 
 **By hand**, for any agent that reads Agent Skills: copy `skills/agent-for-shop` into its skills folder, for example `~/.claude/skills/agent-for-shop`, and start a new session.
 
-The scripts need Python 3.10 or newer and nothing else. A real answer from the model also needs `pip install anthropic` and your own Claude credential in the environment.
+The scripts need Python 3.10 or newer and nothing else. A real answer from the model also needs `pip install anthropic` and your own Claude credential in the environment. Opening videos and voices needs `pip install av pillow`, and hearing them a `GEMINI_API_KEY`.
 
 <a name="first-shop"></a>
 <h2><img src="./assets/readme/head-first-shop.svg" width="100%" alt="Your first shop"></h2>
@@ -97,6 +97,7 @@ A line that still holds `[…]` is never told to a customer, so a half-filled fo
 | [`shop-facts.md`](./skills/agent-for-shop/references/shop-facts.md) · [`learning.md`](./skills/agent-for-shop/references/learning.md) | collecting the facts, training from replies |
 | [`prompt.md`](./skills/agent-for-shop/references/prompt.md) | the sixteen rules and why each is there |
 | [`handover.md`](./skills/agent-for-shop/references/handover.md) · [`safety.md`](./skills/agent-for-shop/references/safety.md) | when a person takes over; privacy and money |
+| [`media.md`](./skills/agent-for-shop/references/media.md) | pictures, videos and voices from customers, and which service hears Persian |
 | [`models-and-cost.md`](./skills/agent-for-shop/references/models-and-cost.md) | models, prices, one gateway for many shops |
 | [`admin-agent.md`](./skills/agent-for-shop/references/admin-agent.md) | the owner's assistant, with tools and permissions |
 | [`architecture.md`](./skills/agent-for-shop/references/architecture.md) · [`testing.md`](./skills/agent-for-shop/references/testing.md) | connecting it, testing it |
@@ -106,7 +107,7 @@ A line that still holds `[…]` is never told to a customer, so a half-filled fo
 <a name="checked"></a>
 <h2><img src="./assets/readme/head-checked.svg" width="100%" alt="What was tested"></h2>
 
-- 51 tests pass on Python 3.11, 3.12 and 3.13. Run them from `skills/agent-for-shop/scripts`:
+- 62 tests pass on Python 3.11, 3.12 and 3.13. Run them from `skills/agent-for-shop/scripts`:
 
   ```bash
   python3 -m unittest discover -s tests
@@ -114,7 +115,7 @@ A line that still holds `[…]` is never told to a customer, so a half-filled fo
 
 - The request to Claude was checked against the official `anthropic` SDK with a stand-in server; the request to OpenAI only against the types of the official `openai` SDK (3.76.1).
 - Two trial tasks were given to a fresh agent that had only this skill: a new shop from one message, and a bot whose cache was never read. What it stumbled over was then repaired.
-- **Not tested yet:** a real, paid answer from a model through this code. Run `test --live` on your own questions before customers see it.
+- **Not tested yet:** a real, paid answer from a model through this code, and a real Persian voice through the transcription service. Run `test --live` on your own questions before customers see it.
 
 ## License
 

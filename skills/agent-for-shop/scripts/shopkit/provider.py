@@ -1,8 +1,16 @@
 """The same messages as a request of Claude's Messages API or OpenAI's Responses API, and the usage of both in the words
 of the ledger."""
 
+import base64
+
+from .media import image_type
+
 HOUR, HALF_DAY = 3600, 43_200
 MOST_MARKS = 4  # both take four breakpoints in one request
+
+
+def _pictures(m):
+    return [(image_type(p) or "image/jpeg", base64.b64encode(p).decode()) for p in m.get("pictures", ())]
 
 
 def claude_request(messages, model="claude-haiku-5-5", effort="low", max_tokens=2100, lifetimes=None):
@@ -16,10 +24,14 @@ def claude_request(messages, model="claude-haiku-5-5", effort="low", max_tokens=
             block["cache_control"] = {"type": "ephemeral", "ttl": "1h"} if hour else {"type": "ephemeral"}
         if m["role"] == "system":
             system.append(block)
-        elif turns and turns[-1]["role"] == m["role"]:
-            turns[-1]["content"].append(block)
+            continue
+        seen = [
+            {"type": "image", "source": {"type": "base64", "media_type": kind, "data": data}} for kind, data in _pictures(m)
+        ]  # before the words about them
+        if turns and turns[-1]["role"] == m["role"]:
+            turns[-1]["content"] += [*seen, block]
         else:
-            turns.append({"role": m["role"], "content": [block]})
+            turns.append({"role": m["role"], "content": [*seen, block]})
     return {
         "model": model,
         "max_tokens": max_tokens,
@@ -48,7 +60,8 @@ def openai_request(messages, model="gpt-6-luna", effort="low", max_tokens=2100, 
         if index in marks:
             long = (lifetimes or {}).get(index) == HALF_DAY
             block["prompt_cache_breakpoint"] = {"mode": "explicit", "ttl": "12h" if long else "30m"}
-        turns.append({"role": "developer" if m["role"] == "system" else m["role"], "content": [block]})
+        seen = [{"type": "input_image", "image_url": f"data:{kind};base64,{data}"} for kind, data in _pictures(m)]
+        turns.append({"role": "developer" if m["role"] == "system" else m["role"], "content": [*seen, block]})
     return {
         "model": model,
         "max_output_tokens": max_tokens,

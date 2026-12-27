@@ -61,20 +61,22 @@ def finish(shop, said, prices):
     return said or TO_PERSON, person
 
 
-def answer(shop, question, ask, store, ledger, *, history=(), customer="", model=MODEL, effort=EFFORT, learned=()):
-    """``ask(messages, lifetimes)`` calls the model and returns (text, whole, usage)."""
+def answer(shop, question, ask, store, ledger, *, history=(), customer="", model=MODEL, effort=EFFORT, learned=(),
+           pictures=(), spoken=False):  # fmt: skip
+    """``ask(messages, lifetimes)`` calls the model and returns (text, whole, usage). ``pictures`` and ``spoken`` come from
+    ``media.question``; an answer about a picture is never kept, because the key does not hold what is in it."""
     question = _LINK.sub("[لینک]", question or "").strip()
     for source, said in (("code", small_talk(shop, question, bool(history))), ("ready", ready(shop, question))):
         if said:
             ledger.add(shop.id, model, source)
             return Reply(said, source, kinds.kind(question), False, {})
-    kind = kinds.PERSONAL if history else kinds.kind(question)
-    keep = not history and (kind != kinds.PERSONAL or not customer)  # never an answer that holds a person's facts
+    kind = kinds.PERSONAL if history or pictures else kinds.kind(question)
+    keep = not (history or pictures) and (kind != kinds.PERSONAL or not customer)  # never an answer that holds a person's facts
     scope = "all" if prompt.everybodys(shop, kind) else "shop"
     live = keep and not kinds.weighs_prices(question)
 
     def call(live):
-        messages = prompt.build(shop, question, history, customer, kind, live, learned)
+        messages = prompt.build(shop, question, history, customer, kind, live, learned, pictures, spoken)
         cache_key = answers.key(shop.id, scope, model, messages, question, effort=effort)
         if keep and (said := store.find(cache_key)) is not None:
             ledger.add(shop.id, model, "kept")

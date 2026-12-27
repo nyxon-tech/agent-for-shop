@@ -50,6 +50,9 @@ half the price. Never a customer's question.
 
 On a cheap model the output is most of the bill once the input is cached: short answers save more than a shorter prompt.
 
+**Hearing a voice** needs another service (Claude has none) and costs more than the answer: about $0.003 a minute. The comparison, and
+what a picture costs, is in [media.md](media.md).
+
 ## The gateway, when there is more than one shop
 
 One small service between the shops and the providers. Shops ask for a *task* (support, learn, admin), never for a key.
