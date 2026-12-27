@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.2.0 - 2026-12-27
+
+- Customers' pictures, videos and voices: `references/media.md`, from collecting an album into one question to what each file costs.
+- New parts to port: `media` (many messages into one question), `clip` (a video as a few moments and its sound, opened in a process of its
+  own) and `hear` (Persian voice into text with Gemini Transcribe). Both request builders carry pictures.
+- `shopagent.py open FILE` shows what the model would get of a file, and `ask --file` puts one beside a question.
+- A comparison of five services that turn speech into text, with prices, dates and sources, and why a free tier is not for customers.
+- Learning from the owner's voice answers; safety rules for pictures, receipts and files from strangers.
+
 ## 1.1.0 - 2026-12-26
 
 - `shopagent.py prefix one.json two.json`: finds the first byte where two requests differ, names the usual cause and says which cache

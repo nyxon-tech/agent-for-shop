@@ -24,6 +24,14 @@ The event log behind this skill: an AI system for a few hundred Persian shops, b
 | 12-26 | Each provider has its own lifetimes in `cost.py` | five minutes was assumed for all; for GPT-6 and DeepSeek the estimate was up to twice too high | one table of lifetimes for everybody |
 | 12-26 | A quiet prefix is renewed by a request without an answer | with 20 calls a day an hour's mark alone saved almost nothing | no mark for a quiet shop |
 | 12-26 | A command finds the first byte that differs | reading somebody's code misses what a library reorders | reading the code only |
+| 12-26 | A voice becomes text and then is an ordinary question | greetings, ready and kept answers go on working, and any model can answer | giving the sound to a model that hears: another model, no kept answers |
+| 12-26 | Files are opened in the gateway only, in a process without its keys | a decoder is a large program fed by strangers | a decoder in every shop |
+| 12-26 | Picture rules stand beside the question | in the rules they would forget every shop's kept answers and be paid for by those who send none | a longer `support.fa.md` |
+| 12-26 | One gathering for each chat, open until its job has read everything | review: an album gave one reply for each part, and a message sent while a video opened was lost | a timer for each album |
+| 12-26 | A request for a person never waits for a file | review: «پشتیبان» was swallowed by the gathering | joining every message |
+| 12-26 | Files have their own workers | minutes of video held back written questions | one pool |
+| 12-26 | «Could not hear» is a fixed sentence, without the model | the model answered a question nobody had asked | sending the empty mark |
+| 12-26 | Gemini Transcribe for Persian, on the paid tier | Persian is in its list, it takes the shop's own words, and costs a third of a cent a minute | its free tier (Google may use and read what is sent); OpenAI's (weak on Persian in the one independent test) |
 
 ## Things to remember
 

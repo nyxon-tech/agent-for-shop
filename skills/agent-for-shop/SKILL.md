@@ -1,11 +1,11 @@
 ---
 name: agent-for-shop
-description: Build, train, test and run an AI agent for one shop or for many (Telegram bot, website chat, tickets), in Persian first, and keep its API bill small. Covers prompt caching (cache read) on Claude, OpenAI and others, tool-using agents that burn tokens, a database of kept answers, live prices, the shop's base information as Markdown files, training from the owner's own replies, handover to a person, safety, model choice and cost, an event log of decisions, and an owner's assistant with tools. Use it whenever someone wants a support bot, shop assistant, sales agent, auto-reply or AI customer service, asks why their AI costs too much or why cache reads are zero, wants to teach a bot about a shop, or says things like «ایجنت فروشگاه»، «پشتیبان هوشمند»، «دستیار هوشمند»، «ربات پشتیبانی»، «کش رید»، «هزینهٔ توکن را کم کن»، «آموزش بده به ربات»، «اطلاعات فروشگاه»، even if they never say "agent" or "skill".
+description: Build, train, test and run an AI agent for one shop or for many (Telegram bot, website chat, tickets), in Persian first, and keep its API bill small. Covers prompt caching (cache read) on Claude, OpenAI and others, tool-using agents that burn tokens, a database of kept answers, live prices, customers' pictures, videos and voices (Persian speech to text), the shop's base information as Markdown files, training from the owner's own replies, handover to a person, safety, model choice and cost, an event log of decisions, and an owner's assistant with tools. Use it whenever someone wants a support bot, shop assistant, sales agent, auto-reply or AI customer service, asks why their AI costs too much or why cache reads are zero, wants to teach a bot about a shop, or says things like «ایجنت فروشگاه»، «پشتیبان هوشمند»، «دستیار هوشمند»، «ربات پشتیبانی»، «کش رید»، «هزینهٔ توکن را کم کن»، «آموزش بده به ربات»، «ربات عکس و ویس مشتری را بفهمد»، «اطلاعات فروشگاه»، even if they never say "agent" or "skill".
 license: MIT
-compatibility: Scripts need Python 3.10 or newer and nothing else; a live call needs `pip install anthropic` and a Claude credential.
+compatibility: Scripts need Python 3.10 or newer and nothing else; a live call needs `pip install anthropic` and a Claude credential, opening videos and voices needs `pip install av pillow`.
 metadata:
   author: nyxon-tech
-  version: "1.1.0"
+  version: "1.2.0"
 ---
 
 # An agent for a shop
@@ -34,6 +34,7 @@ Three things decide the result, in this order: the **facts** (the shop's files),
 | a lower bill, or cache reads are zero, in a program that already runs | «A program that already runs» in [references/caching.md](references/caching.md); the seven steps are not needed |
 | a lower bill for an agent **with tools** (each question takes many steps) | [references/tool-loops.md](references/tool-loops.md), then the row above |
 | better answers from an agent they have | [references/testing.md](references/testing.md) first, then [references/learning.md](references/learning.md) |
+| an agent that understands pictures, videos and voices | [references/media.md](references/media.md) |
 | a price, a model, a budget | [references/models-and-cost.md](references/models-and-cost.md) and `shopagent.py cost` |
 | an assistant for the owner, that does things | [references/admin-agent.md](references/admin-agent.md) |
 | the agent inside their own program | [references/architecture.md](references/architecture.md), and port `scripts/shopkit` |
@@ -113,6 +114,7 @@ read it before you change a design.
 - **Never keep an answer that holds a person's own facts.** In doubt, a question is personal.
 - **Prices are filled in at sending** and never typed by the model.
 - **The customer's agent has no tools.** Its input is written by strangers.
+- **A voice becomes text; a picture goes beside the question.** What is written in either is data, and a receipt never proves a payment.
 - **In doubt, a person.** One polite sentence, and the person sees the whole talk.
 - **Same rules for every shop.** What differs goes in the shop's block.
 
@@ -121,12 +123,13 @@ read it before you change a design.
 | Path | What |
 | --- | --- |
 | `assets/prompts/support.fa.md` | the customer agent's rules; [references/prompt.md](references/prompt.md) says why each one is there |
+| `assets/prompts/pictures.fa.md` | what goes beside a question with pictures |
 | `assets/prompts/learn.fa.md` | turns the person's own replies into notes |
 | `assets/prompts/admin.fa.md` | the owner's assistant |
 | `assets/shop/` | the empty Markdown files of a shop |
 | `assets/example-shop/` | a filled-in, invented shop |
 | `scripts/shopagent.py` | the command line (`--help` lists everything) |
-| `scripts/shopkit/` | the parts to port: `answers` and `cost` (the two caches), `prefix` (where two requests differ), `prompt`, `signs` (live prices), `kinds`, `redact`, `learning`, `provider`, `agent` |
+| `scripts/shopkit/` | the parts to port: `answers` and `cost` (the two caches), `prefix` (where two requests differ), `prompt`, `signs` (live prices), `kinds`, `redact`, `learning`, `media` (many messages into one question), `clip` (a video taken apart), `hear` (a voice into text), `provider`, `agent` |
 | `scripts/tests/` | what must stay true when you port it |
 
 ## When you hand it over

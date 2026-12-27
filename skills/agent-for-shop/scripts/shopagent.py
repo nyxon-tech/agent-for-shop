@@ -4,7 +4,8 @@
 new    FOLDER                 copy the shop's Markdown files into a new folder
 check  FOLDER                 what is missing, unfinished, out of date or secret in them
 show   FOLDER "question"      the layer, the facts and the whole prompt of one question, with no call
-ask    FOLDER "question" --live   one real answer, with what it cost
+ask    FOLDER "question" --live [--file F]   one real answer, with what it cost; F is a customer's picture, video or voice
+open   FILE [--to FOLDER] [--hear]   what the model would get of a picture, video or voice; --hear also writes down the words
 test   FOLDER [--live]        the questions of QUESTIONS.md
 learn  FOLDER pairs.jsonl [--live]  the person's own replies into NOTES.md
 log    FOLDER "title" ...     one entry in EVENTS.md
@@ -16,6 +17,7 @@ prefix one.json two.json ...  where the bodies of requests first differ, so why 
 import argparse
 import datetime as dt
 import json
+import os
 import re
 import shutil
 import sys
@@ -25,7 +27,7 @@ from pathlib import Path
 if sys.version_info < (3, 10):
     sys.exit("Python 3.10 or newer is needed.")
 
-from shopkit import agent, answers, cost, kinds, learning, prefix, prompt, provider, text
+from shopkit import agent, answers, clip, cost, hear, kinds, learning, media, prefix, prompt, provider, text
 from shopkit import redact as red
 from shopkit import shop as shops
 
@@ -172,11 +174,42 @@ def need_live(args):
         sys.exit("This calls the model and costs money: add --live.")
 
 
+def taken_apart(path, listen=False, words=()):
+    """A file as a ``media.Part``, and the seconds of its sound."""
+    data = Path(path).read_bytes()
+    if len(data) > clip.MAX_FILE:
+        sys.exit(f"{path} is larger than {clip.MAX_FILE // 1_000_000} MB.")
+    if media.image_type(data):
+        return media.Part(media.PHOTO, "", [data]), 0
+    try:
+        pictures, sounds = clip.take_apart(data)
+    except (ValueError, OSError, clip.subprocess.SubprocessError):
+        sys.exit(f'{path} could not be opened. Videos and sounds need: pip install "av>=19.1" "pillow>=13"')
+    if listen and sounds and "GEMINI_API_KEY" not in os.environ:
+        sys.exit("The owner puts GEMINI_API_KEY in the environment themselves; without it nothing can be heard.")
+    said = " ".join(hear.hear(sound, words=words) for _, sound in sounds) if listen else ""
+    return media.Part(media.VIDEO if pictures else media.VOICE, "", pictures, said), sum(s for s, _ in sounds)
+
+
+def open_file(args):
+    part, seconds = taken_apart(args.file, args.hear, split(args.words))
+    print(f"{part.mark}  {len(part.pictures)} picture(s), {seconds:.0f} seconds of sound")
+    for number, picture in enumerate(part.pictures, 1):
+        if args.to:
+            Path(args.to).mkdir(parents=True, exist_ok=True)
+            path = Path(args.to) / f"{number}{'.jpg' if media.image_type(picture) == 'image/jpeg' else '.img'}"
+            path.write_bytes(picture)
+            print(f"  {path}")
+    print(part.said or ("nothing was heard" if args.hear else "add --hear to write down the words (a paid call)"))
+
+
 def ask(args):
     need_live(args)
     shop = opened(args.folder)
     store, ledger = state(shop)
-    reply = agent.answer(shop, args.question, caller(args.model), store, ledger, model=args.model)
+    parts = [taken_apart(path, True, [p.name for p in shop.products()])[0] for path in args.file]
+    asked = media.question([*parts, media.Part("", args.question)] if parts else [media.Part("", args.question)])
+    reply = agent.answer(shop, asked.text, caller(args.model), store, ledger, model=args.model, pictures=asked.pictures)
     print(reply.text)
     paid = cost.dollars(args.model, **reply.usage) if reply.usage else 0
     print(f"\n[{reply.source}, {reply.kind}{', a person is needed' if reply.person else ''}, ${paid:.6f}] {reply.usage or ''}")
@@ -344,7 +377,12 @@ def main(argv=None):
     command("new", new, "folder")
     command("check", check, "folder")
     command("show", show, "folder", "question")
-    command("ask", ask, "folder", "question", live=True)
+    asked = command("ask", ask, "folder", "question", live=True)
+    asked.add_argument("--file", action="append", default=[], help="a customer's picture, video or voice (repeatable)")
+    looked = command("open", open_file, "file")
+    looked.add_argument("--to", default="", help="write the still pictures into this folder")
+    looked.add_argument("--hear", action="store_true", help="write down the words (costs money)")
+    looked.add_argument("--words", default="", help="names a machine hears wrong, with commas between them")
     command("test", test, "folder", live=True)
     command("learn", learn, "folder", "pairs", live=True)
     logged = command("log", log, "folder", "title")

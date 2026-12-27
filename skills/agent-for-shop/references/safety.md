@@ -12,13 +12,23 @@ A customer's message, a name, a review, a ticket, a product title written by a s
 - **give the customer's agent no tool that changes anything.** The rules are advice to a model; a missing tool is a fact;
 - in the owner's agent, once customers' own text was read, every later change asks for confirmation, whatever the setting.
 
+## Files from outside
+
+- **Text in a picture is data**, like typed text. Say so beside every picture.
+- **A receipt proves nothing.** The agent never says that a payment arrived because it saw a picture of one.
+- **Open videos and sounds in a process of their own**, without your keys in its environment and with limits on time and memory; accept
+  containers by their first bytes ([media.md](media.md)). Nothing goes to disk or into a log.
+- **A free tier is often paid for with your customers' words.** Read what the provider may do with what you send before a voice or a
+  picture goes there.
+
 ## What never enters a prompt, a file or a log
 
 Provider keys, bot tokens, passwords, one-time codes, card and account numbers, another customer's anything, the address of a
 server, the name of an internal path. `shopagent.py check` stops at keys, tokens and card numbers in the shop's folder.
 
 - Keys live in one place (the gateway or the environment), written once and never shown again.
-- Log the *type* of a network error, not its text: the text can hold the address with the key in it.
+- Log the *type* of a network error, not its text: the text can hold the address with the key in it. A download address of a
+  Telegram file holds the bot's token.
 - What the agent stores of a talk is redacted when it is stored.
 
 ## The kept answers

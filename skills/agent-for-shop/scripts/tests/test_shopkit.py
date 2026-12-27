@@ -8,12 +8,14 @@ import random
 import sys
 import tempfile
 import unittest
+import wave
+from importlib.util import find_spec
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import shopagent  # noqa: E402
-from shopkit import agent, answers, cost, kinds, learning, prefix, prompt, provider, signs, text  # noqa: E402
+from shopkit import agent, answers, clip, cost, hear, kinds, learning, media, prefix, prompt, provider, signs, text  # noqa: E402
 from shopkit.redact import redact  # noqa: E402
 from shopkit.shop import Shop  # noqa: E402
 
@@ -57,6 +59,99 @@ class Case(unittest.TestCase):
         with contextlib.redirect_stdout(out):
             code = shopagent.main([str(a) for a in argv])
         return code, out.getvalue()
+
+
+JPEG, PNG = b"\xff\xd8\xff" + b"0" * 20, b"\x89PNG\r\n\x1a\n" + b"0" * 20
+
+
+class PicturesAndVoices(Case):
+    def test_an_album_and_its_words_are_one_question(self):
+        asked = media.question([media.Part(media.PHOTO, "", [JPEG]), media.Part(media.PHOTO, "", [PNG]), media.Part("", "این خطا چیه؟")])
+        self.assertEqual(asked, ("[عکس]\n[عکس]\nاین خطا چیه؟", [JPEG, PNG], False))
+
+    def test_a_voice_is_a_question_like_a_written_one(self):
+        asked = media.question([media.Part(media.VOICE, "", (), "سلام")])
+        self.assertEqual(asked, ("سلام", [], True))
+        model = Model("نباید پرسیده شود")
+        self.assertEqual(self.ask(asked.text, model, spoken=asked.spoken).source, "code")
+
+    def test_a_file_that_did_not_open_is_said_and_never_guessed(self):
+        self.assertEqual(media.question([media.Part(media.VOICE)]).text, "")
+        self.assertIn(media.NOT_OPENED, media.question([media.Part(media.PHOTO), media.Part("", "این چیه؟")]).text)
+
+    def test_a_video_is_its_moments_and_its_words(self):
+        asked = media.question([media.Part(media.VIDEO, "ببینید", [JPEG] * 12, "وصل نمیشه")])
+        self.assertEqual((asked.text, len(asked.pictures)), ("[ویدیو] ببینید\nصدا: وصل نمیشه", media.MOST_PICTURES))
+        self.assertFalse(asked.spoken)
+
+    def test_an_answer_about_a_picture_is_never_kept(self):
+        model = Model("یک", "دو")
+        said = [self.ask("[عکس]\nروش پرداخت چیه؟", model, pictures=[p]).text for p in (JPEG, PNG)]
+        self.assertEqual((said, self.store.stats()), (["یک", "دو"], {}))
+
+    def test_a_picture_moves_nothing_that_is_cached(self):
+        shop = self.shop()
+        plain, seen = prompt.build(shop, "این خطا چیه؟"), prompt.build(shop, "این خطا چیه؟", pictures=[JPEG])
+        self.assertEqual([m for m in plain if "cache" in m], [m for m in seen if "cache" in m])
+        self.assertIn("رسید پرداخت", seen[-1]["content"])
+        self.assertNotIn("رسید پرداخت", plain[-1]["content"])
+
+    def test_both_requests_carry_the_picture_before_its_words(self):
+        messages = prompt.build(self.shop(), "این خطا چیه؟", pictures=[PNG])
+        claude = provider.claude_request(messages)["messages"][-1]["content"]
+        shown = [b for b in claude if b["type"] == "image"]
+        self.assertEqual((shown[0]["source"]["media_type"], claude[-1]["type"]), ("image/png", "text"))
+        openai = provider.openai_request(messages)["input"][-1]["content"]
+        self.assertEqual([b["type"] for b in openai], ["input_image", "input_text"])
+        self.assertTrue(openai[0]["image_url"].startswith("data:image/png;base64,"))
+
+    def test_a_chat_that_sends_five_things_gets_one_job(self):
+        started, jobs = [], []
+
+        class Clock:
+            def __init__(self, wait, close, args):
+                started.append(lambda: close(*args))
+
+            def start(self):
+                pass
+
+        gather = media.Gather(lambda key, items: jobs.append(items), timer=Clock)
+        gather.add("chat", 1)
+        gather.add("chat", 2)
+        self.assertTrue(gather.join("chat", 3))
+        started[0]()
+        self.assertTrue(gather.join("chat", 4))  # while the files are being opened
+        self.assertEqual((jobs, len(started)), ([[1, 2, 3]], 1))
+        self.assertEqual((gather.more("chat"), gather.more("chat")), ([4], []))
+        self.assertFalse(gather.join("chat", 5))
+
+    def test_a_job_that_breaks_does_not_hold_the_chat_for_ever(self):
+        def breaks(key, items):
+            raise ValueError
+
+        gather = media.Gather(breaks)
+        gather._open["chat"] = [1]
+        with self.assertRaises(ValueError):
+            gather._close("chat")
+        self.assertFalse(gather.join("chat", 2))
+
+    @unittest.skipUnless(find_spec("av") and find_spec("PIL"), "opening files needs av and pillow")
+    def test_a_sound_is_taken_apart_and_a_playlist_refused(self):
+        made = io.BytesIO()
+        with wave.open(made, "wb") as sound:
+            sound.setparams((1, 2, 8000, 0, "NONE", ""))
+            sound.writeframes(b"\0\0" * 16000)
+        pictures, sounds = clip.take_apart(made.getvalue())
+        self.assertEqual((pictures, [round(s) for s, _ in sounds]), ([], [2]))
+        with self.assertRaises(ValueError):
+            clip.take_apart(b"#EXTM3U\nfile:///etc/passwd\n")
+
+    def test_what_was_heard(self):
+        asked = hear.request(b"x", words=["دم‌آوری"])["generationConfig"]["audioTranscriptionConfig"]
+        self.assertEqual((asked["languageCodes"], asked["customVocabulary"]), (["fa-IR"], ["دم‌آوری"]))
+        part = {"audioTranscription": {"text": " سلام  خوبید "}}
+        self.assertEqual(hear.text_of({"candidates": [{"content": {"parts": [part]}}]}), "سلام خوبید")
+        self.assertEqual(hear.text_of({"candidates": []}), "")
 
 
 class KeptAnswers(Case):
