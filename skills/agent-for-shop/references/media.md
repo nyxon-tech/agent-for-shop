@@ -135,5 +135,9 @@ A customer's voice in a chat that a person holds is heard only when it is needed
 ## What was tested
 
 The design was released to a few hundred shops. A screenshot of an error was answered rightly from inside a real shop, and a real video
-through the gateway. The voice path was tested with a stand-in for the service: **no real Persian voice has gone through Gemini Transcribe
-here yet**, and no paid call was made with this skill's own copy of the code. Do both before you promise it to a customer.
+through the gateway. On 2026-12-27 three short voices of a real person went through Gemini Transcribe in a running support
+desk: each became a sensible Persian sentence and got its answer 13 to 17 seconds after it was sent. Three made-up voices with app names and an
+amount were written down rightly too; hearing one of 5 to 8 seconds took about 9.
+
+**Not tested:** accents, fast speech and a noisy street, and a paid call with this skill's own copy of the code. Try both on your own voices
+before you promise it to a customer.

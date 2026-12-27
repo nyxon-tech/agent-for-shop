@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.1 - 2026-12-27
+
+- `media.md` and both READMEs say what real Persian voices showed: they were understood, how long it took, and what is still untested.
+
 ## 1.2.0 - 2026-12-27
 
 - Customers' pictures, videos and voices: `references/media.md`, from collecting an album into one question to what each file costs.

@@ -5,7 +5,7 @@ license: MIT
 compatibility: Scripts need Python 3.10 or newer and nothing else; a live call needs `pip install anthropic` and a Claude credential, opening videos and voices needs `pip install av pillow`.
 metadata:
   author: nyxon-tech
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # An agent for a shop

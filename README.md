@@ -115,7 +115,7 @@ A line that still holds `[…]` is never told to a customer, so a half-filled fo
 
 - The request to Claude was checked against the official `anthropic` SDK with a stand-in server; the request to OpenAI only against the types of the official `openai` SDK (3.76.1).
 - Two trial tasks were given to a fresh agent that had only this skill: a new shop from one message, and a bot whose cache was never read. What it stumbled over was then repaired.
-- **Not tested yet:** a real, paid answer from a model through this code, and a real Persian voice through the transcription service. Run `test --live` on your own questions before customers see it.
+- **Not tested yet:** a real, paid answer from a model, or a real voice, through this copy of the code. The same design heard real Persian voices in a running support desk. Run `test --live` on your own questions before customers see it.
 
 ## License
 

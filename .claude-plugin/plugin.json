@@ -1,6 +1,6 @@
 {
   "name": "agent-for-shop",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Build, train, test and run an AI agent for a shop, Persian first, with prompt caching, kept answers and live prices that keep the API bill small. Understands customers' pictures, videos and voices.",
   "author": { "name": "NYXON", "url": "https://nyxon.tech" },
   "homepage": "https://github.com/nyxon-tech/agent-for-shop",
